@@ -6,6 +6,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from .archive_root import ArchiveRootError, ArchiveRootLease, open_lease
 from .compatibility import QN90F_PROFILE, TargetCompatibilityError
 from .config import RetryConfiguration, TelevisionConfiguration
 from .qn90b import (
@@ -176,7 +177,31 @@ class Qn90fRootBackend:
         return f"/usr/bin/dotnet {REMOTE_PROBE_PATH} disable-uep"
 
 
+class ArchiveRootBackend:
+    """Acquire root through the model-independent SDK archive route."""
+
+    def __init__(self, configuration: TelevisionConfiguration) -> None:
+        self.configuration = configuration
+
+    async def acquire(self, host: str) -> ArchiveRootLease:
+        return await open_lease(host, model=self.configuration.model)
+
+    def is_transient(self, error: BaseException) -> bool:
+        return isinstance(
+            error,
+            (
+                ArchiveRootError,
+                SdbError,
+                TimeoutError,
+                ConnectionError,
+                OSError,
+            ),
+        )
+
+
 def root_backend(configuration: TelevisionConfiguration) -> RootBackend:
+    if configuration.root_method == "archive":
+        return ArchiveRootBackend(configuration)
     if configuration.model == "qn90b":
         return Qn90bRootBackend(configuration)
     if configuration.model == "qn90f":

@@ -71,7 +71,9 @@ changes so they can be reversed.
 
 ## What it does
 
-- Open a root shell or run an authenticated root command on the tested TVs.
+- Open a root shell or run an authenticated root command on the tested TVs; the
+  archive route also opens an interactive root shell on compatible models it has
+  not been tested against.
 - Check and disable UEP for the current boot when unsigned native tools need it.
 - Keep root available through a host controller that reacquires it after TV
   lifecycle events. It does not install a TV-side boot service.
@@ -124,15 +126,26 @@ on QN90B and QN90F, not on every model in the compatibility record.
 ```console
 ./samsung-tv-root archive-root probe 192.0.2.50
 ./samsung-tv-root archive-root root 192.0.2.50 --command 'id'
+./samsung-tv-root archive-root shell 192.0.2.50
 ```
 
 `probe` performs root acquisition, authenticated UID-0 verification, and
-cleanup; **it is not a read-only compatibility check**. The route does not yet
-provide an interactive PTY, disable UEP, or replace the controller's root
-method. It leaves system files unchanged in tested runs, but stages files on
-persistent user storage during the attempt; an interruption may leave them
-there. Its private signing key stays on the host. UID 0 does not remove every
-Samsung security boundary.
+cleanup; **it is not a read-only compatibility check**. `shell` opens an
+interactive root PTY: a signed TV-side `socat` dials a host listener and relays
+your terminal, and the archive session stays open for the whole shell. It ends
+when you exit or when `--command-timeout` expires, which the root-agent protocol
+caps at 300 seconds; staging is cleaned up afterwards. SDB is blocked while the
+shell is open. The PTY keeps a fixed 80x24 size, and the route does not yet
+disable UEP or replace the controller's root method. It leaves system files
+unchanged in tested runs, but stages files on persistent user storage during the
+attempt; an interruption may leave them there. Its private signing key stays on
+the host. UID 0 does not remove every Samsung security boundary.
+
+Set `root_method = "archive"` in a television table to have the host controller
+acquire root through this route instead of the model-specific exploit, which
+helps on models whose exploit does not work. `model` still selects the control
+payloads, `disable_native_execution_policy` is refused for the archive route,
+and the staged files live for as long as the controller holds the lease.
 
 ## More information
 

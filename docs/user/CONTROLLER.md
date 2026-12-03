@@ -43,6 +43,7 @@ version = 1
 [televisions.my-tv]
 model = "qn90f"
 host = "192.0.2.50"
+root_method = "native"
 root_on_presence = true
 disable_native_execution_policy = false
 
@@ -98,6 +99,14 @@ is still present, the controller uses the finite retry delays from the
 configuration. A new SSDP boot generation resets that bounded attempt state.
 There is no periodic root probe, polling loop, TV-side boot unit, or host
 service restart policy.
+
+`root_method` selects how the controller acquires root. `native` (the default)
+uses the model-specific exploit; `archive` uses the model-independent SDK
+archive route for a profile whose model exploit does not work. `model` still
+chooses the capability payloads. The archive route stages files on the TV for
+as long as the lease is held and cleans them up when it closes, so a controller
+crash can leave staging behind until the next session; it cannot disable UEP,
+and that combination is rejected at configuration load.
 
 Set `root_on_presence = false` for a profile when acquisition should happen only
 after an explicit `root acquire my-tv` command. After transient retries are

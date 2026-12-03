@@ -3,22 +3,33 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import io
 import ipaddress
 import json
+import logging
 import os
 import re
 import secrets
+import shlex
+import socket
 import subprocess
 import sys
 import tarfile
 import tempfile
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from .resources import payload_directory
-from .root_agent import RootAgentServer, generate_secret, write_secret
+from .root_agent import (
+    RootAgentConnection,
+    RootAgentServer,
+    generate_secret,
+    write_secret,
+)
 from .sdb import CaptureResult, SdbClient, SdbError, find_sdb, route_callback_host
+from .terminal import relay_socket
 
 
 STAGING_ROOT = PurePosixPath("/home/owner/share/tmp/sdk_tools")
@@ -32,10 +43,19 @@ RUNTIME_CONFIG_FILES = (
     "SamsungTvRootAgent.runtimeconfig.json",
 )
 SYSTEM_HASH_COMMAND = "sha256sum /etc/passwd /usr/share/sdbd/public.pem"
+STOCK_SOCAT = PurePosixPath(
+    "/opt/usr/apps/com.samsung.tizen.smartthings-hub/bin/socat"
+)
+ROOT_SHELL_EXEC = "EXEC:/bin/bash,pty,stderr,setsid,sigint,sane"
+SHELL_CONNECT_TIMEOUT = 15.0
+SessionHook = Callable[[RootAgentConnection], Awaitable[None]]
 
 
 class ArchiveRootError(RuntimeError):
     pass
+
+
+LOG = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -282,6 +302,24 @@ def _cleanup(client: SdbClient, package: str) -> bool:
     return True
 
 
+def build_shell_command(callback_host: str, callback_port: int) -> str:
+    """Build the TV-side command that starts the root-shell pty."""
+    if not 0 < callback_port < 65536:
+        raise ValueError("root-shell callback port must be between 1 and 65535")
+    ipaddress.IPv4Address(callback_host)
+    endpoint = shlex.join(
+        (
+            str(STOCK_SOCAT),
+            f"TCP:{callback_host}:{callback_port}",
+            ROOT_SHELL_EXEC,
+        )
+    )
+    # Run the pty in the foreground so the launcher keeps the app alive for the
+    # whole session; sdb is blocked while it runs, so cleanup and verification
+    # happen after the shell exits.
+    return f"cd / && {endpoint}"
+
+
 async def probe(
     tv_host: str,
     *,
@@ -294,6 +332,7 @@ async def probe(
     command_timeout: float = 45.0,
     commands: tuple[str, ...] = (),
     payloads: Path | None = None,
+    session: SessionHook | None = None,
 ) -> dict[str, object]:
     ipaddress.IPv4Address(tv_host)
     callback = callback_host or route_callback_host(tv_host)
@@ -384,7 +423,9 @@ async def probe(
                     "smack": identity.smack_label.strip(),
                     "preflight_capabilities": assessment.capabilities,
                 }
-                if commands:
+                if session is not None:
+                    await session(connection)
+                elif commands:
                     evidence["commands"] = []
                     for command_text in commands:
                         result = await connection.execute(command_text, command_timeout)
@@ -457,3 +498,176 @@ async def probe(
                         f"{primary_error}; additionally, {detail}"
                     ) from primary_error
                 raise ArchiveRootError(detail)
+
+
+async def shell(
+    tv_host: str,
+    *,
+    model: str | None = None,
+    runtime: str | None = None,
+    callback_host: str | None = None,
+    bind_host: str | None = None,
+    sdb_timeout: float = 15.0,
+    accept_timeout: float = 30.0,
+    command_timeout: float = 300.0,
+    payloads: Path | None = None,
+) -> dict[str, object]:
+    """Open an interactive root shell through the archive route.
+
+    A TV-side socat pty dials a throwaway host listener while the archive
+    session stays up. The session, and therefore the shell, ends when the shell
+    exits or when ``command_timeout`` (the root-agent protocol caps it at 300
+    seconds) expires; staging is cleaned up afterwards.
+    """
+    if not 0.1 <= command_timeout <= 300:
+        raise ValueError("root-shell command timeout must be 0.1 to 300 seconds")
+    ipaddress.IPv4Address(tv_host)
+    callback = callback_host or route_callback_host(tv_host)
+    bind = bind_host or callback
+    ipaddress.IPv4Address(callback)
+    ipaddress.IPv4Address(bind)
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+        listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        listener.bind((bind, 0))
+        listener.listen(1)
+        listener.setblocking(False)
+        port = int(listener.getsockname()[1])
+        loop = asyncio.get_running_loop()
+        command = build_shell_command(callback, port)
+
+        async def session(connection: RootAgentConnection) -> None:
+            execution = asyncio.create_task(
+                connection.execute(command, command_timeout)
+            )
+            try:
+                try:
+                    shell_socket, address = await asyncio.wait_for(
+                        loop.sock_accept(listener), SHELL_CONNECT_TIMEOUT
+                    )
+                except TimeoutError as error:
+                    raise ArchiveRootError(
+                        "root shell did not connect within "
+                        f"{SHELL_CONNECT_TIMEOUT:g}s; the archive launcher may not "
+                        "have started socat on the TV"
+                    ) from error
+                print(f"root shell: {address[0]}:{address[1]}", flush=True)
+                shell_socket.setblocking(True)
+                try:
+                    await asyncio.to_thread(relay_socket, shell_socket)
+                finally:
+                    shell_socket.close()
+                with contextlib.suppress(TimeoutError, ConnectionError, OSError):
+                    await asyncio.wait_for(execution, 10.0)
+            finally:
+                if not execution.done():
+                    execution.cancel()
+                    with contextlib.suppress(asyncio.CancelledError):
+                        await execution
+
+        return await probe(
+            tv_host,
+            model=model,
+            runtime=runtime,
+            callback_host=callback,
+            bind_host=bind,
+            sdb_timeout=sdb_timeout,
+            accept_timeout=accept_timeout,
+            command_timeout=command_timeout,
+            payloads=payloads,
+            session=session,
+        )
+
+
+class ArchiveRootLease:
+    """One long-lived archive-root session for the host controller."""
+
+    def __init__(
+        self,
+        task: asyncio.Task[dict[str, object]],
+        connection: RootAgentConnection,
+        release: asyncio.Event,
+    ) -> None:
+        self.connection = connection
+        self._task = task
+        self._release = release
+
+    async def shutdown(self) -> None:
+        await self._finish()
+
+    async def close(self) -> None:
+        await self._finish()
+
+    async def _finish(self) -> None:
+        self._release.set()
+        try:
+            await self._task
+        except (ArchiveRootError, SdbError) as error:
+            LOG.warning("archive root session cleanup failed: %s", error)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            LOG.exception("archive root session ended unexpectedly")
+
+
+async def open_lease(
+    tv_host: str,
+    *,
+    model: str | None = None,
+    runtime: str | None = None,
+    callback_host: str | None = None,
+    bind_host: str | None = None,
+    sdb_timeout: float = 15.0,
+    accept_timeout: float = 30.0,
+    payloads: Path | None = None,
+) -> ArchiveRootLease:
+    """Open an archive-root session and keep it alive until the lease closes.
+
+    The session is an ordinary ``probe`` run whose session hook holds the
+    connection open, so the route's staging cleanup and system-file
+    verification still run when the lease is released.
+    """
+    loop = asyncio.get_running_loop()
+    ready: asyncio.Future[RootAgentConnection] = loop.create_future()
+    release = asyncio.Event()
+
+    async def session(connection: RootAgentConnection) -> None:
+        if not ready.done():
+            ready.set_result(connection)
+        closed = asyncio.create_task(connection.wait_closed())
+        released = asyncio.create_task(release.wait())
+        try:
+            await asyncio.wait(
+                {closed, released}, return_when=asyncio.FIRST_COMPLETED
+            )
+        finally:
+            for pending in (closed, released):
+                pending.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await pending
+
+    task = asyncio.create_task(
+        probe(
+            tv_host,
+            model=model,
+            runtime=runtime,
+            callback_host=callback_host,
+            bind_host=bind_host,
+            sdb_timeout=sdb_timeout,
+            accept_timeout=accept_timeout,
+            payloads=payloads,
+            session=session,
+        )
+    )
+    try:
+        done, _ = await asyncio.wait(
+            {task, ready}, return_when=asyncio.FIRST_COMPLETED
+        )
+        if ready in done:
+            return ArchiveRootLease(task, ready.result(), release)
+        await task
+    except BaseException:
+        task.cancel()
+        with contextlib.suppress(BaseException):
+            await task
+        raise
+    raise ArchiveRootError("archive root session ended without a callback")

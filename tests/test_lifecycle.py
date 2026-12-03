@@ -184,3 +184,33 @@ def test_repeated_alive_event_does_not_bypass_retry_delay() -> None:
         await lifecycle.close()
 
     asyncio.run(exercise())
+
+
+def test_archive_root_method_selects_the_archive_backend() -> None:
+    from samsung_tv_root.lifecycle import ArchiveRootBackend, root_backend
+
+    television = TelevisionConfiguration(
+        name="living-room",
+        model="qn90b",
+        host="192.0.2.5",
+        device_id=None,
+        root_on_presence=True,
+        disable_native_execution_policy=False,
+        remote=RemoteConfiguration(),
+        root_method="archive",
+    )
+
+    assert isinstance(root_backend(television), ArchiveRootBackend)
+
+
+def test_archive_backend_retries_only_transient_failures() -> None:
+    from samsung_tv_root.archive_root import ArchiveRootError
+    from samsung_tv_root.lifecycle import ArchiveRootBackend
+    from samsung_tv_root.sdb import SdbError
+
+    backend = ArchiveRootBackend(configuration())
+
+    assert backend.is_transient(ArchiveRootError("no callback"))
+    assert backend.is_transient(SdbError("timeout"))
+    assert backend.is_transient(TimeoutError())
+    assert not backend.is_transient(ValueError("unsupported runtime"))

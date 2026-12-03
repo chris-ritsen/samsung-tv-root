@@ -14,7 +14,11 @@ import sys
 from pathlib import Path, PurePosixPath
 
 from . import __version__
-from .archive_root import ArchiveRootError, probe as probe_archive_root
+from .archive_root import (
+    ArchiveRootError,
+    probe as probe_archive_root,
+    shell as shell_archive_root,
+)
 from .compatibility import QN90F_PROFILE, TargetAssessment, TargetCompatibilityError
 from .capabilities import CapabilityError
 from .capture import CaptureError, encode_png
@@ -539,6 +543,34 @@ def command_archive_root_root(arguments: argparse.Namespace) -> int:
         ),
         0,
     )
+
+
+def root_shell_timeout(value: str) -> float:
+    timeout = float(value)
+    if not 0.1 <= timeout <= 300:
+        raise argparse.ArgumentTypeError(
+            "root shell timeout must be between 0.1 and 300 seconds"
+        )
+    return timeout
+
+
+def command_archive_root_shell(arguments: argparse.Namespace) -> int:
+    host = arguments.legacy_host or arguments.host
+    evidence = asyncio.run(
+        shell_archive_root(
+            host,
+            model=arguments.host if arguments.legacy_host else None,
+            runtime=arguments.runtime,
+            callback_host=arguments.callback_host,
+            bind_host=arguments.bind_host,
+            sdb_timeout=arguments.sdb_timeout,
+            accept_timeout=arguments.accept_timeout,
+            command_timeout=arguments.command_timeout,
+            payloads=arguments.payload_directory,
+        )
+    )
+    emit(evidence, arguments.output)
+    return 0
 
 
 def command_qn90b_uep(arguments: argparse.Namespace) -> int:
@@ -1079,6 +1111,12 @@ def build_parser() -> argparse.ArgumentParser:
     archive_run.add_argument("--command", action="append", required=True)
     archive_run.add_argument("--command-timeout", type=float, default=45.0)
     archive_run.set_defaults(handler=command_archive_root_root)
+    archive_shell = archive_commands.add_parser("shell")
+    add_archive_options(archive_shell)
+    archive_shell.add_argument(
+        "--command-timeout", type=root_shell_timeout, default=300.0
+    )
+    archive_shell.set_defaults(handler=command_archive_root_shell)
 
     return parser
 

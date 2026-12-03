@@ -132,3 +132,34 @@ def test_remote_rule_rejects_a_source_ignored_by_its_action() -> None:
     }
     with pytest.raises(ConfigurationError, match="source is not valid for suppress"):
         parse_configuration(value)
+
+
+def test_root_method_defaults_to_native() -> None:
+    television = parse_configuration(base_configuration()).television("living-room")
+    assert television.root_method == "native"
+
+
+def test_root_method_accepts_archive() -> None:
+    value = base_configuration()
+    value["televisions"]["living-room"]["root_method"] = "archive"
+
+    television = parse_configuration(value).television("living-room")
+    assert television.root_method == "archive"
+
+
+def test_root_method_rejects_unknown_values() -> None:
+    value = base_configuration()
+    value["televisions"]["living-room"]["root_method"] = "magic"
+
+    with pytest.raises(ConfigurationError, match="root_method"):
+        parse_configuration(value)
+
+
+def test_archive_root_method_rejects_uep_changes() -> None:
+    value = base_configuration()
+    value["televisions"]["living-room"].update(
+        {"root_method": "archive", "disable_native_execution_policy": True}
+    )
+
+    with pytest.raises(ConfigurationError, match="archive route cannot change UEP"):
+        parse_configuration(value)
