@@ -72,7 +72,7 @@ python -m venv .venv
 On Windows, use `py -3.12` and `.venv\Scripts\python.exe`. When running from a
 source checkout, preflight needs only Python and `sdb`; root commands also
 require GNU Make, the .NET 6 SDK, and built TV payloads. Run
-`make common-payload qn90b-payload qn90f-payload` for the model-specific routes.
+`make common-payload qn90b-payload qn90b31-payload qn90f-payload` for the model-specific routes.
 The archive route needs OpenSSL on the host's `PATH`; for a TV with .NET 3.1,
 also run `make common31-payload` with SDK 6.0.428 installed. That build restores
 the .NET 3.1 reference packages from NuGet. See the
@@ -149,6 +149,20 @@ acquisition and cleanup; it is not a read-only preflight:
 ./samsung-tv-root archive-root root 192.0.2.50 --command 'id'
 ```
 
+For an interactive root prompt, use `shell` instead of `root --command`:
+
+```console
+./samsung-tv-root archive-root shell 192.0.2.50
+```
+
+It needs a terminal and gives a root `bash` on an 80x24 PTY. The shell holds
+the archive session open, so it ends when you exit or when `--command-timeout`
+expires; the root-agent protocol caps that timeout at 300 seconds, and SDB stays
+blocked while the shell is open. Staging is cleaned up after the shell exits.
+Stop the controller first: a `daemon run` that is acquiring root on the same TV
+uses the same SDB injection channel and will break an archive session with
+timeouts.
+
 Other models should use this generic route, not a QN90B/QN90F profile chosen
 only for its year or Tizen version. See the
 [exact-model reports](docs/user/COMPATIBILITY.md).
@@ -177,9 +191,9 @@ If the tool reports that the TV closed both package-name requests immediately,
 the TV's SDB daemon refused the injection and no route here can start. See
 [when the foothold is refused](docs/user/COMPATIBILITY.md#when-the-foothold-is-refused).
 
-This route was live-tested on QN90B and QN90F. It does not yet provide an
-interactive shell, disable UEP, or replace the controller's root method. It
-cleans its per-run TV staging files after a normal session.
+This route was live-tested on QN90B and QN90F. It does not yet disable UEP or
+replace the controller's root method. It cleans its per-run TV staging files
+after a normal session.
 
 All root routes here require a working SDB connection. If TCP port 26101 refuses
 connections, resolve Developer Mode and SDB availability before running root

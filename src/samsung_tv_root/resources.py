@@ -50,6 +50,10 @@ PAYLOAD_FILES = {
     ),
 }
 
+# The QN90B payloads are built twice: .NET 6 for TVs that ship it, and
+# netcoreapp3.1 for firmware whose only runtime is 3.1.
+PAYLOAD_FILES["qn90b31"] = PAYLOAD_FILES["qn90b"]
+
 
 def is_frozen() -> bool:
     return bool(getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"))
@@ -79,3 +83,17 @@ def missing_payloads(model: str, directory: Path | None = None) -> tuple[str, ..
     return tuple(
         name for name in PAYLOAD_FILES[model] if not (payloads / name).is_file()
     )
+
+
+PAYLOAD_RUNTIMES = ("auto", "6.0", "3.1")
+
+
+def qn90b_payload_profile(runtime: str | None, requested: str = "auto") -> str:
+    """Pick the QN90B payload build for the TV's runtime or an explicit choice."""
+    if requested not in PAYLOAD_RUNTIMES:
+        raise ValueError(f"unsupported payload runtime: {requested}")
+    if requested == "3.1":
+        return "qn90b31"
+    if requested == "6.0":
+        return "qn90b"
+    return "qn90b31" if runtime == "3.1" else "qn90b"

@@ -7,14 +7,15 @@ QN90B_OUT := payloads/qn90b/out
 QN90F_OUT := payloads/qn90f/out
 COMMON_OUT := payloads/common/out
 COMMON31_OUT := payloads/common31/out
+QN90B31_OUT := payloads/qn90b31/out
 SWU_OUT := swu/out
 
-.PHONY: all payloads common-payload common31-payload qn90b-payload qn90f-payload swu-preloads lint test \
+.PHONY: all payloads common-payload common31-payload qn90b-payload qn90b31-payload qn90f-payload swu-preloads lint test \
 	audit release clean
 
 all: payloads swu-preloads
 
-payloads: common-payload common31-payload qn90b-payload qn90f-payload
+payloads: common-payload common31-payload qn90b-payload qn90b31-payload qn90f-payload
 
 common-payload:
 	rm -rf "$(COMMON_OUT)"
@@ -70,6 +71,27 @@ qn90b-payload: common-payload
 		"$(QN90B_OUT)/SamsungTvEventAgent.dll"
 	cp "$(COMMON_OUT)/SamsungTvEventAgent.runtimeconfig.json" \
 		"$(QN90B_OUT)/SamsungTvEventAgent.runtimeconfig.json"
+
+qn90b31-payload: common31-payload
+	rm -rf "$(QN90B31_OUT)"
+	cd payloads/qn90b31 && DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 $(DOTNET31) build FdetProbe.csproj \
+		-p:BaseIntermediateOutputPath=$(abspath payloads/qn90b31/obj/fdet)/ \
+		--configuration Release --output out
+	cd payloads/qn90b31 && DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 $(DOTNET31) build Qn90bSourceControl.csproj \
+		-p:BaseIntermediateOutputPath=$(abspath payloads/qn90b31/obj/source)/ \
+		--configuration Release --output out
+	cd payloads/qn90b31 && DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 $(DOTNET31) build Qn90bDisplayControl.csproj \
+		-p:BaseIntermediateOutputPath=$(abspath payloads/qn90b31/obj/display)/ \
+		--configuration Release --output out
+	cd payloads/qn90b31 && DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 $(DOTNET31) build SamsungTvRemoteInputAgent.csproj \
+		-p:BaseIntermediateOutputPath=$(abspath payloads/qn90b31/obj/remote)/ \
+		--configuration Release --output out
+	cd payloads/qn90b31 && DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 $(DOTNET31) build SamsungTvEventAgent.csproj \
+		-p:BaseIntermediateOutputPath=$(abspath payloads/qn90b31/obj/events)/ \
+		--configuration Release --output out
+	cp "$(COMMON31_OUT)/SamsungTvRootAgent.dll" "$(QN90B31_OUT)/SamsungTvRootAgent.dll"
+	cp "$(COMMON31_OUT)/SamsungTvRootAgent.runtimeconfig.json" \
+		"$(QN90B31_OUT)/SamsungTvRootAgent.runtimeconfig.json"
 
 qn90f-payload: common-payload
 	rm -rf "$(QN90F_OUT)"

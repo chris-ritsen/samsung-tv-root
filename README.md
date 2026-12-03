@@ -71,7 +71,9 @@ changes so they can be reversed.
 
 ## What it does
 
-- Open a root shell or run an authenticated root command on the tested TVs.
+- Open a root shell or run an authenticated root command on the tested TVs; the
+  archive route also opens an interactive root shell on compatible models it has
+  not been tested against.
 - Check and disable UEP for the current boot when unsigned native tools need it.
 - Keep root available through a host controller that reacquires it after TV
   lifecycle events. It does not install a TV-side boot service.
@@ -97,12 +99,15 @@ git clone https://github.com/chris-ritsen/samsung-tv-root.git
 cd samsung-tv-root
 python -m venv .venv
 .venv/bin/python -m pip install -e .
-make common-payload qn90b-payload qn90f-payload
+make common-payload qn90b-payload qn90b31-payload qn90f-payload
 .venv/bin/python -m samsung_tv_root doctor
 ```
 
 Building payloads requires GNU Make, the .NET 6 SDK, and Clang/LLD with ARMv7
-support. The archive route also requires host OpenSSL. For a TV with .NET 3.1,
+support. `qn90b31-payload` builds the QN90B payloads against .NET Core 3.1 for
+firmware whose only installed runtime is 3.1; the tool picks that build
+automatically when it detects the TV's runtime, and `--payload-runtime 6.0|3.1`
+(or `payload_runtime` in a profile) forces one when detection is undesirable. The archive route also requires host OpenSSL. For a TV with .NET 3.1,
 build `common31-payload` with
 SDK 6.0.428; it restores the .NET 3.1 reference packages from NuGet.
 `uv sync --locked` and `uv run samsung-tv-root ...` are the equivalent developer
@@ -124,15 +129,26 @@ on QN90B and QN90F, not on every model in the compatibility record.
 ```console
 ./samsung-tv-root archive-root probe 192.0.2.50
 ./samsung-tv-root archive-root root 192.0.2.50 --command 'id'
+./samsung-tv-root archive-root shell 192.0.2.50
 ```
 
 `probe` performs root acquisition, authenticated UID-0 verification, and
-cleanup; **it is not a read-only compatibility check**. The route does not yet
-provide an interactive PTY, disable UEP, or replace the controller's root
-method. It leaves system files unchanged in tested runs, but stages files on
-persistent user storage during the attempt; an interruption may leave them
-there. Its private signing key stays on the host. UID 0 does not remove every
-Samsung security boundary.
+cleanup; **it is not a read-only compatibility check**. `shell` opens an
+interactive root PTY: a signed TV-side `socat` dials a host listener and relays
+your terminal, and the archive session stays open for the whole shell. It ends
+when you exit or when `--command-timeout` expires, which the root-agent protocol
+caps at 300 seconds; staging is cleaned up afterwards. SDB is blocked while the
+shell is open. The PTY keeps a fixed 80x24 size, and the route does not yet
+disable UEP or replace the controller's root method. It leaves system files
+unchanged in tested runs, but stages files on persistent user storage during the
+attempt; an interruption may leave them there. Its private signing key stays on
+the host. UID 0 does not remove every Samsung security boundary.
+
+Set `root_method = "archive"` in a television table to have the host controller
+acquire root through this route instead of the model-specific exploit, which
+helps on models whose exploit does not work. `model` still selects the control
+payloads, `disable_native_execution_policy` is refused for the archive route,
+and the staged files live for as long as the controller holds the lease.
 
 ## More information
 

@@ -1,13 +1,14 @@
 from __future__ import annotations
 
-import os
-import shlex
-import socket
-import threading
 import asyncio
 import contextlib
+import logging
+import os
 import secrets
+import shlex
+import socket
 import tempfile
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -25,6 +26,8 @@ from .root_agent import (
     generate_secret,
     write_secret,
 )
+
+LOG = logging.getLogger(__name__)
 
 
 REMOTE_DIRECTORY = PurePosixPath(
@@ -313,7 +316,9 @@ class Qn90bRootAcquirer:
                             str(REMOTE_DIRECTORY),
                         )
                     )
-                    + f" >{shlex.quote(str(remote_log))} 2>&1 </dev/null &"
+                    # The agent must not inherit the launcher's capture socket,
+                    # or the SDB wrapper never sees EOF and the launch times out.
+                    + f" >{shlex.quote(str(remote_log))} 2>&1 </dev/null 3>&- &"
                 )
                 launch = asyncio.create_task(
                     asyncio.to_thread(
@@ -374,3 +379,28 @@ def create_exploit(
         )
     except SdbError as error:
         raise Qn90bError(str(error)) from error
+
+
+def payload_directory_for(tv_host: str, requested: str = "auto") -> Path:
+    """Resolve the QN90B payload build for the TV's installed .NET runtime.
+
+    Detection failures fall back to the .NET 6 build, which is what this route
+    used before runtime selection existed; pass requested="3.1" to force the
+    legacy-runtime payloads on a TV whose runtime cannot be read.
+    """
+    from .archive_root import ArchiveRootError, dotnet_runtime
+    from .resources import payload_directory, qn90b_payload_profile
+
+    runtime: str | None = None
+    if requested == "auto":
+        client = SdbClient(find_sdb(), tv_host)
+        client.connect()
+        try:
+            runtime = dotnet_runtime(client)
+        except (SdbError, ArchiveRootError) as error:
+            LOG.warning(
+                "cannot detect the TV .NET runtime, falling back to the .NET 6 "
+                "payloads: %s",
+                error,
+            )
+    return payload_directory(qn90b_payload_profile(runtime, requested))

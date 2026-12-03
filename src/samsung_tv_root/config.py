@@ -11,6 +11,8 @@ from typing import Any
 
 CONFIGURATION_VERSION = 1
 MODEL_NAMES = frozenset({"qn90b", "qn90f"})
+ROOT_METHODS = frozenset({"native", "archive"})
+PAYLOAD_RUNTIMES = frozenset({"auto", "6.0", "3.1"})
 REMOTE_ACTION_NAMES = frozenset(
     {
         "suppress",
@@ -76,6 +78,8 @@ class TelevisionConfiguration:
     disable_native_execution_policy: bool
     remote: RemoteConfiguration
     events: NativeEventsConfiguration = NativeEventsConfiguration()
+    root_method: str = "native"
+    payload_runtime: str = "auto"
 
 
 @dataclass(frozen=True)
@@ -151,6 +155,7 @@ def configuration_template() -> str:
 [televisions.my-tv]
 model = "qn90f"
 host = "192.0.2.50"
+root_method = "native"
 root_on_presence = true
 disable_native_execution_policy = false
 
@@ -179,6 +184,8 @@ def _parse_television(name: object, value: object) -> TelevisionConfiguration:
             "disable_native_execution_policy",
             "remote",
             "events",
+            "root_method",
+            "payload_runtime",
         },
         f"televisions.{name}",
     )
@@ -214,7 +221,46 @@ def _parse_television(name: object, value: object) -> TelevisionConfiguration:
         ),
         remote=_parse_remote(name, table.get("remote")),
         events=_parse_native_events(name, table.get("events")),
+        root_method=_root_method(name, table.get("root_method"), table),
+        payload_runtime=_payload_runtime(name, table.get("payload_runtime")),
     )
+
+
+def _root_method(
+    television_name: str,
+    value: object,
+    table: dict[str, Any],
+) -> str:
+    root_method = _string(
+        value if value is not None else "native",
+        f"televisions.{television_name}.root_method",
+    ).lower()
+    if root_method not in ROOT_METHODS:
+        raise ConfigurationError(
+            f"televisions.{television_name}.root_method must be one of "
+            + ", ".join(sorted(ROOT_METHODS))
+        )
+    if root_method == "archive" and table.get(
+        "disable_native_execution_policy", False
+    ):
+        raise ConfigurationError(
+            f"televisions.{television_name}.disable_native_execution_policy "
+            "requires root_method = native; the archive route cannot change UEP"
+        )
+    return root_method
+
+
+def _payload_runtime(television_name: str, value: object) -> str:
+    payload_runtime = _string(
+        value if value is not None else "auto",
+        f"televisions.{television_name}.payload_runtime",
+    )
+    if payload_runtime not in PAYLOAD_RUNTIMES:
+        raise ConfigurationError(
+            f"televisions.{television_name}.payload_runtime must be one of "
+            + ", ".join(sorted(PAYLOAD_RUNTIMES))
+        )
+    return payload_runtime
 
 
 def _parse_native_events(
