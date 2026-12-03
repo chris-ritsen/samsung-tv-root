@@ -106,7 +106,8 @@ make common-payload qn90b-payload qn90b31-payload qn90f-payload
 Building payloads requires GNU Make, the .NET 6 SDK, and Clang/LLD with ARMv7
 support. `qn90b31-payload` builds the QN90B payloads against .NET Core 3.1 for
 firmware whose only installed runtime is 3.1; the tool picks that build
-automatically when it detects the TV's runtime. The archive route also requires host OpenSSL. For a TV with .NET 3.1,
+automatically when it detects the TV's runtime, and `--payload-runtime 6.0|3.1`
+(or `payload_runtime` in a profile) forces one when detection is undesirable. The archive route also requires host OpenSSL. For a TV with .NET 3.1,
 build `common31-payload` with
 SDK 6.0.428; it restores the .NET 3.1 reference packages from NuGet.
 `uv sync --locked` and `uv run samsung-tv-root ...` are the equivalent developer

@@ -44,6 +44,7 @@ version = 1
 model = "qn90f"
 host = "192.0.2.50"
 root_method = "native"
+payload_runtime = "auto"
 root_on_presence = true
 disable_native_execution_policy = false
 
@@ -103,7 +104,8 @@ service restart policy.
 `root_method` selects how the controller acquires root. `native` (the default)
 uses the model-specific exploit and stages the payload build that matches the
 TV's installed .NET runtime (QN90B ships both a .NET 6 and a .NET Core 3.1
-build); `archive` uses the model-independent SDK
+build; `payload_runtime` forces `6.0` or `3.1`, and a failed detection falls
+back to the .NET 6 build); `archive` uses the model-independent SDK
 archive route for a profile whose model exploit does not work. `model` still
 chooses the capability payloads. The archive route stages files on the TV for
 as long as the lease is held and cleans them up when it closes, so a controller

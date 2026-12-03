@@ -163,3 +163,24 @@ def test_archive_root_method_rejects_uep_changes() -> None:
 
     with pytest.raises(ConfigurationError, match="archive route cannot change UEP"):
         parse_configuration(value)
+
+
+def test_payload_runtime_defaults_to_auto() -> None:
+    television = parse_configuration(base_configuration()).television("living-room")
+    assert television.payload_runtime == "auto"
+
+
+def test_payload_runtime_accepts_explicit_runtimes() -> None:
+    value = base_configuration()
+    value["televisions"]["living-room"]["payload_runtime"] = "3.1"
+
+    television = parse_configuration(value).television("living-room")
+    assert television.payload_runtime == "3.1"
+
+
+def test_payload_runtime_rejects_unknown_values() -> None:
+    value = base_configuration()
+    value["televisions"]["living-room"]["payload_runtime"] = "5.0"
+
+    with pytest.raises(ConfigurationError, match="payload_runtime"):
+        parse_configuration(value)

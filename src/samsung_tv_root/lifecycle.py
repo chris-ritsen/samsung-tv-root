@@ -89,7 +89,9 @@ class Qn90bRootBackend:
                 listener_port=0,
                 accept_timeout=20.0,
                 command_timeout=15.0,
-                payload_directory=payload_directory_for(host),
+                payload_directory=payload_directory_for(
+                    host, self.configuration.payload_runtime
+                ),
             )
         )
         lease = await acquirer.acquire()

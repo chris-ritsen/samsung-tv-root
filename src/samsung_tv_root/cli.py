@@ -453,7 +453,8 @@ def qn90b_exploit(
 ) -> Qn90bRootExploit:
     exploit = Qn90bRootExploit(
         arguments.host,
-        arguments.payload_directory or payload_directory_for(arguments.host),
+        arguments.payload_directory
+        or payload_directory_for(arguments.host, arguments.payload_runtime),
         sdb_timeout=arguments.sdb_timeout,
     )
     print_assessment(exploit.preflight(require_tested=require_tested))
@@ -466,7 +467,9 @@ def command_preflight(arguments: argparse.Namespace) -> int:
     if arguments.tv == "qn90b":
         exploit = Qn90bRootExploit(
             arguments.host,
-            payload_directory_for(arguments.host),
+            payload_directory_for(
+                arguments.host, getattr(arguments, "payload_runtime", "auto")
+            ),
             sdb_timeout=arguments.sdb_timeout,
         )
         assessment = exploit.preflight(
@@ -1026,10 +1029,16 @@ def build_parser() -> argparse.ArgumentParser:
     qn90b_commands = qn90b.add_subparsers(dest="qn90b_command", required=True)
     qn90b_root = qn90b_commands.add_parser("root")
     add_root_options(qn90b_root, None)
+    qn90b_root.add_argument(
+        "--payload-runtime", choices=("auto", "6.0", "3.1"), default="auto"
+    )
     qn90b_root.add_argument("--command")
     qn90b_root.set_defaults(handler=command_qn90b_root)
     qn90b_uep = qn90b_commands.add_parser("uep")
     add_root_options(qn90b_uep, None)
+    qn90b_uep.add_argument(
+        "--payload-runtime", choices=("auto", "6.0", "3.1"), default="auto"
+    )
     qn90b_uep.add_argument("action", choices=("status", "disable"), nargs="?")
     qn90b_uep.set_defaults(handler=command_qn90b_uep)
 
