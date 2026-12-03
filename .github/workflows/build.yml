@@ -69,6 +69,12 @@ jobs:
             payloads/qn90b/out/SamsungTvEventAgent.dll \
             payloads/qn90b/out/Qn90bSourceControl.dll \
             payloads/qn90b/out/Qn90bDisplayControl.dll \
+            payloads/qn90b31/out/FdetProbe.dll \
+            payloads/qn90b31/out/SamsungTvRootAgent.dll \
+            payloads/qn90b31/out/SamsungTvRemoteInputAgent.dll \
+            payloads/qn90b31/out/SamsungTvEventAgent.dll \
+            payloads/qn90b31/out/Qn90bSourceControl.dll \
+            payloads/qn90b31/out/Qn90bDisplayControl.dll \
             payloads/qn90f/out/MaliPhysicalProbe.dll \
             payloads/qn90f/out/SamsungTvRootAgent.dll \
             payloads/qn90f/out/SamsungTvRemoteInputAgent.dll \
@@ -89,6 +95,8 @@ jobs:
           python -m json.tool payloads/qn90b/out/SamsungTvEventAgent.runtimeconfig.json >/dev/null
           python -m json.tool payloads/qn90b/out/Qn90bSourceControl.runtimeconfig.json >/dev/null
           python -m json.tool payloads/qn90b/out/Qn90bDisplayControl.runtimeconfig.json >/dev/null
+          python -m json.tool payloads/qn90b31/out/Qn90bSourceControl.runtimeconfig.json >/dev/null
+          python -m json.tool payloads/qn90b31/out/SamsungTvRootAgent.runtimeconfig.json >/dev/null
           python -m json.tool payloads/qn90f/out/MaliPhysicalProbe.runtimeconfig.json >/dev/null
           python -m json.tool payloads/qn90f/out/SamsungTvRootAgent.runtimeconfig.json >/dev/null
           python -m json.tool payloads/qn90f/out/SamsungTvRemoteInputAgent.runtimeconfig.json >/dev/null
@@ -104,6 +112,7 @@ jobs:
             payloads/common/out
             payloads/common31/out
             payloads/qn90b/out
+            payloads/qn90b31/out
             payloads/qn90f/out
             swu/out
           if-no-files-found: error

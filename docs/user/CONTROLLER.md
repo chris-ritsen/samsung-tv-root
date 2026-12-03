@@ -101,7 +101,9 @@ There is no periodic root probe, polling loop, TV-side boot unit, or host
 service restart policy.
 
 `root_method` selects how the controller acquires root. `native` (the default)
-uses the model-specific exploit; `archive` uses the model-independent SDK
+uses the model-specific exploit and stages the payload build that matches the
+TV's installed .NET runtime (QN90B ships both a .NET 6 and a .NET Core 3.1
+build); `archive` uses the model-independent SDK
 archive route for a profile whose model exploit does not work. `model` still
 chooses the capability payloads. The archive route stages files on the TV for
 as long as the lease is held and cleans them up when it closes, so a controller

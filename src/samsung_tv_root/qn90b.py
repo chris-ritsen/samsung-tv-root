@@ -313,7 +313,9 @@ class Qn90bRootAcquirer:
                             str(REMOTE_DIRECTORY),
                         )
                     )
-                    + f" >{shlex.quote(str(remote_log))} 2>&1 </dev/null &"
+                    # The agent must not inherit the launcher's capture socket,
+                    # or the SDB wrapper never sees EOF and the launch times out.
+                    + f" >{shlex.quote(str(remote_log))} 2>&1 </dev/null 3>&- &"
                 )
                 launch = asyncio.create_task(
                     asyncio.to_thread(
@@ -374,3 +376,13 @@ def create_exploit(
         )
     except SdbError as error:
         raise Qn90bError(str(error)) from error
+
+
+def payload_directory_for(tv_host: str) -> Path:
+    """Resolve the QN90B payload build for the TV's installed .NET runtime."""
+    from .archive_root import dotnet_runtime
+    from .resources import payload_directory, qn90b_payload_profile
+
+    client = SdbClient(find_sdb(), tv_host)
+    client.connect()
+    return payload_directory(qn90b_payload_profile(dotnet_runtime(client)))

@@ -85,7 +85,7 @@ def _file_capabilities(line: str) -> dict[str, str]:
     return result
 
 
-def _runtime(client: SdbClient) -> str:
+def dotnet_runtime(client: SdbClient) -> str:
     result = client.capture("/usr/bin/dotnet --list-runtimes")
     if "[exit:0]" in result.output:
         runtimes = result.output.split("\n[exit:0]", 1)[0]
@@ -159,7 +159,7 @@ def _check_target(client: SdbClient, runtime: str | None = None) -> TargetAssess
             "sdbd-tarlauncher lacks effective SETUID/SETGID capabilities"
         )
     runtime_source = "explicit" if runtime is not None else "detected"
-    runtime = runtime or _runtime(client)
+    runtime = runtime or dotnet_runtime(client)
     tar_options = _capture(client, "/usr/bin/tar --help | grep -- --to-command")
     if "--to-command" not in tar_options:
         raise ArchiveRootError("TV tar does not support --to-command")

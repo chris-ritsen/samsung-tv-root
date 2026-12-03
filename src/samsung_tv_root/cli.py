@@ -39,7 +39,7 @@ from .controller import (
 )
 from .daemon import DaemonError, SamsungTvRootDaemon
 from .doctor import inspect_installation, print_report
-from .qn90b import Qn90bError, Qn90bRootExploit
+from .qn90b import Qn90bError, Qn90bRootExploit, payload_directory_for
 from .qn90f import (
     DEFAULT_PAYLOAD_DIRECTORY as QN90F_PAYLOAD_DIRECTORY,
     RootAgentError,
@@ -51,7 +51,6 @@ from .qn90f import (
 from .qn90f_shell import DEFAULT_CONNECT_TIMEOUT as DEFAULT_SHELL_CONNECT_TIMEOUT
 from .qn90f_shell import DEFAULT_ROOT_SHELL_PORT
 from .sdb import SdbClient, SdbError, find_sdb
-from .resources import payload_directory
 from .service import (
     ServiceError,
     install_user_service,
@@ -60,7 +59,6 @@ from .service import (
 )
 
 
-QN90B_PAYLOAD_DIRECTORY = payload_directory("qn90b")
 QN90F_REMOTE_DIRECTORY = PurePosixPath(
     "/home/owner/share/tmp/sdk_tools/samsung-tv-root/qn90f"
 )
@@ -455,7 +453,7 @@ def qn90b_exploit(
 ) -> Qn90bRootExploit:
     exploit = Qn90bRootExploit(
         arguments.host,
-        arguments.payload_directory,
+        arguments.payload_directory or payload_directory_for(arguments.host),
         sdb_timeout=arguments.sdb_timeout,
     )
     print_assessment(exploit.preflight(require_tested=require_tested))
@@ -468,7 +466,7 @@ def command_preflight(arguments: argparse.Namespace) -> int:
     if arguments.tv == "qn90b":
         exploit = Qn90bRootExploit(
             arguments.host,
-            QN90B_PAYLOAD_DIRECTORY,
+            payload_directory_for(arguments.host),
             sdb_timeout=arguments.sdb_timeout,
         )
         assessment = exploit.preflight(
@@ -739,7 +737,7 @@ def add_transport_options(parser: argparse.ArgumentParser) -> None:
 
 def add_root_options(
     parser: argparse.ArgumentParser,
-    default_payload_directory: Path,
+    default_payload_directory: Path | None,
 ) -> None:
     add_transport_options(parser)
     parser.add_argument(
@@ -1027,11 +1025,11 @@ def build_parser() -> argparse.ArgumentParser:
     qn90b = commands.add_parser("qn90b")
     qn90b_commands = qn90b.add_subparsers(dest="qn90b_command", required=True)
     qn90b_root = qn90b_commands.add_parser("root")
-    add_root_options(qn90b_root, QN90B_PAYLOAD_DIRECTORY)
+    add_root_options(qn90b_root, None)
     qn90b_root.add_argument("--command")
     qn90b_root.set_defaults(handler=command_qn90b_root)
     qn90b_uep = qn90b_commands.add_parser("uep")
-    add_root_options(qn90b_uep, QN90B_PAYLOAD_DIRECTORY)
+    add_root_options(qn90b_uep, None)
     qn90b_uep.add_argument("action", choices=("status", "disable"), nargs="?")
     qn90b_uep.set_defaults(handler=command_qn90b_uep)
 

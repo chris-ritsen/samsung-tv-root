@@ -13,6 +13,7 @@ from .qn90b import (
     Qn90bRootAcquirer,
     Qn90bRootLease,
     Qn90bRootSessionConfig,
+    payload_directory_for,
 )
 from .qn90f import (
     REMOTE_PROBE_PATH,
@@ -88,7 +89,7 @@ class Qn90bRootBackend:
                 listener_port=0,
                 accept_timeout=20.0,
                 command_timeout=15.0,
-                payload_directory=payload_directory("qn90b"),
+                payload_directory=payload_directory_for(host),
             )
         )
         lease = await acquirer.acquire()
