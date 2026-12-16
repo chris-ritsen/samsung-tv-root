@@ -26,15 +26,15 @@ label `User::Pkg::org.tvroot1722.probe3`.
 
 ## Payload source
 
-The sanitized standalone payload and build recipe live in the owner's fork,
-pinned at [`38f33c6`][payload]:
+The verified chain's sanitized standalone source is included in this
+repository under [`payloads/qn90b/qn90b-1722/`](../../payloads/qn90b/qn90b-1722/):
 
-- [`RootExploitRop.cs`][rop] — the standalone C# extraction of the verified
-  `RootExploitRopCmd` chain
-- [`Qn90b1722Rop.csproj`][csproj]
-- [`payload README`][payload-readme]
+- [`RootExploitRop.cs`](../../payloads/qn90b/qn90b-1722/RootExploitRop.cs) —
+  the standalone C# extraction of the verified `RootExploitRopCmd` chain
+- [`Qn90b1722Rop.csproj`](../../payloads/qn90b/qn90b-1722/Qn90b1722Rop.csproj)
+- [`payload README`](../../payloads/qn90b/qn90b-1722/README.md)
 
-Build from the fork:
+Build from the repository root:
 
 ```console
 dotnet build payloads/qn90b/qn90b-1722/Qn90b1722Rop.csproj --configuration Release
@@ -123,18 +123,13 @@ the TV. Keep the stock app and vconf baseline available before trying it.
 ## Provenance
 
 Reported and tested by **kninetimmy** on their QN55QN90BAFXZA, 2026-12-16.
-The payload source and fuller reproduction notes are in the
-[samsung-tv-root-untethered fork][fork]:
+The payload source is included in this repository; the fuller fork notes and
+history are in the [samsung-tv-root-untethered fork][fork]:
 
-- [`payloads/qn90b/qn90b-1722/`][payload]
 - [`docs/research-notes/QN90B_REPRODUCTION.md`][fork-note]
 - PR history in the fork: [fork PR #50][fork-pr50] (payload source),
   [fork PR #51][fork-pr51] (prior-art and Buxton review)
 
-[payload]: https://github.com/kninetimmy/samsung-tv-root-untethered/tree/38f33c6839e1512c1702c01703195ab5c7dd30fd/payloads/qn90b/qn90b-1722
-[rop]: https://github.com/kninetimmy/samsung-tv-root-untethered/blob/38f33c6839e1512c1702c01703195ab5c7dd30fd/payloads/qn90b/qn90b-1722/RootExploitRop.cs
-[csproj]: https://github.com/kninetimmy/samsung-tv-root-untethered/blob/38f33c6839e1512c1702c01703195ab5c7dd30fd/payloads/qn90b/qn90b-1722/Qn90b1722Rop.csproj
-[payload-readme]: https://github.com/kninetimmy/samsung-tv-root-untethered/blob/38f33c6839e1512c1702c01703195ab5c7dd30fd/payloads/qn90b/qn90b-1722/README.md
 [fork]: https://github.com/kninetimmy/samsung-tv-root-untethered
 [fork-note]: https://github.com/kninetimmy/samsung-tv-root-untethered/blob/38f33c6839e1512c1702c01703195ab5c7dd30fd/docs/research-notes/QN90B_REPRODUCTION.md
 [fork-pr50]: https://github.com/kninetimmy/samsung-tv-root-untethered/pull/50
