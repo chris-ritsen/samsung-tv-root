@@ -13,7 +13,8 @@
 - Linux 5.4.77 armv7l, .NET Core 3.1.3
 - Verified 2026-12-16 from a development-signed Tizen probe app
   (`ProbeApp-068-signed.tpk`, manifest 0.2.66, package
-  `org.tvroot1722.probe3`)
+  `org.tvroot1722.probe3`); cold-boot follow-up verified 2026-12-17 on
+  `ProbeApp-072-signed.tpk` (manifest 0.2.70)
 
 This route does **not** use the SDB package-name injection
 (`SVE-2025-50109`) or the `/dev/sdp_pqe_fdet` physical-memory handler. On
@@ -97,7 +98,7 @@ launch. The working route uses the vconf fallback through the root service:
 - set `db/appfw/home_appid=org.tvroot1722.probe3` (string; original was
   `com.samsung.tv.csfs`).
 
-After one clean reboot the app auto-started as the cold-boot root app and
+After clean reboots the app auto-started as the cold-boot root app and
 re-established a token-gated root service on TCP 45736 without any host
 launch. A persisted guard requires Linux 5.4.77 and records boot_id /
 pending / success / halted state so a failed attempt cannot boot-loop; the
@@ -105,12 +106,26 @@ non-root control port 45734 exposes `bootstatus`, `bootreset` and
 `boottrigger`. The root service token is stored out of band in app data and
 is not published.
 
+The first cold boots after the old `com.samsung.tv.ghservice` boot manager was
+disabled exposed a startup race: the bootstrap ran 2 s into `OnCreate()`
+while UI setup and early boot activity were still active, and the heap-groom
+timing calibration could fail or hang. Builds 0.2.68-0.2.70 start the
+bootstrap only after UI setup completes, wait until `/proc/uptime` is at
+least 25 s, and retry a non-root return up to three times within the boot.
+0.2.70 also adds root-service `sync` and a restricted `delpath` command;
+call `sync` before `reboot` when filesystem changes must persist. Eight
+consecutive clean software reboots auto-rooted without a host launch (four on
+0.2.68, three on 0.2.69, one on 0.2.70), each with a new boot_id,
+`state=success`, `uid=0` with full capabilities, and `shadow=OPEN_OK`
+about 29-30 s after the reboot command.
+
 **Tradeoff:** this replaces the TV home/root app with the probe app. Rollback
 is the root service's `vconfrestore` from the saved baseline, or restoring
 the original vconf keys and uninstalling the app. No rootfs, systemd or
-bootloader edits were made. Only one clean reboot was verified; repeated
-power cycles, standby behavior, and TV UI/remote/HDMI behavior with the home
-app replaced remain unverified.
+bootloader edits were made. Eight clean software reboots are verified, but
+hardware power cycles, standby/wake, TV UI/remote/HDMI behavior with the home
+app replaced, and unattended recovery from a halted guard remain unverified;
+the halted guard is deliberately recovered through port 45734.
 
 ## Safety boundary
 
@@ -122,15 +137,18 @@ the TV. Keep the stock app and vconf baseline available before trying it.
 
 ## Provenance
 
-Reported and tested by **kninetimmy** on their QN55QN90BAFXZA, 2026-12-16.
-The payload source is included in this repository; the fuller fork notes and
-history are in the [samsung-tv-root-untethered fork][fork]:
+Reported and tested by **kninetimmy** on their QN55QN90BAFXZA, 2026-12-16;
+cold-boot follow-up 2026-12-17. The payload source is included in this
+repository; the fuller fork notes and history are in the
+[samsung-tv-root-untethered fork][fork]:
 
 - [`docs/research-notes/QN90B_REPRODUCTION.md`][fork-note]
 - PR history in the fork: [fork PR #50][fork-pr50] (payload source),
-  [fork PR #51][fork-pr51] (prior-art and Buxton review)
+  [fork PR #51][fork-pr51] (prior-art and Buxton review),
+  [fork PR #52][fork-pr52] (README and cold-boot notes)
 
 [fork]: https://github.com/kninetimmy/samsung-tv-root-untethered
-[fork-note]: https://github.com/kninetimmy/samsung-tv-root-untethered/blob/38f33c6839e1512c1702c01703195ab5c7dd30fd/docs/research-notes/QN90B_REPRODUCTION.md
+[fork-note]: https://github.com/kninetimmy/samsung-tv-root-untethered/blob/master/docs/research-notes/QN90B_REPRODUCTION.md
 [fork-pr50]: https://github.com/kninetimmy/samsung-tv-root-untethered/pull/50
 [fork-pr51]: https://github.com/kninetimmy/samsung-tv-root-untethered/pull/51
+[fork-pr52]: https://github.com/kninetimmy/samsung-tv-root-untethered/pull/52

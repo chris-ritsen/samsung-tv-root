@@ -22,7 +22,8 @@ dotnet build payloads/qn90b/qn90b-1722/Qn90b1722Rop.csproj --configuration Relea
 The build outputs `Qn90b1722Rop.dll` under `bin/Release/netcoreapp3.1/`.
 Generated `bin/` and `obj/` output is not tracked. On the target, the
 verified path runs this chain from the development-signed Tizen probe app
-(`ProbeApp-068-signed.tpk`, manifest 0.2.66), where the probe app's root
+(`ProbeApp-068-signed.tpk`, manifest 0.2.66; cold-boot build
+`ProbeApp-072-signed.tpk`, manifest 0.2.70), where the probe app's root
 service/thread owns access to `/dev/lwipc`. The standalone source accepts:
 
 ```console
@@ -61,9 +62,12 @@ development-signed ui-app did not honor `on-boot="true"`, so the verified
 route saves a vconf baseline in app data and sets
 `db/appfw/is_root_cold_boot=1` (int32) and
 `db/appfw/home_appid=org.tvroot1722.probe3` (string) through the root
-service. After a clean reboot the app auto-started as the cold-boot root app
+service. After clean reboots the app auto-started as the cold-boot root app
 and re-established the token-gated root service on port `45736` without a
-host launch.
+host launch. Builds 0.2.68-0.2.70 fixed an early cold-boot startup race
+(start bootstrap after UI setup, wait for uptime >= 25 s, up to three
+same-boot attempts) and added root-service `sync` / restricted `delpath`;
+eight consecutive clean software reboots auto-rooted.
 
 Tradeoff: this replaces the TV's home/root app with ProbeApp (the original
 `home_appid` was `com.samsung.tv.csfs`). Rollback is the root service's
