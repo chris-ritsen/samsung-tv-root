@@ -55,6 +55,17 @@ archive-root/SDB package-name route, and makes no claim for other builds. The
 standalone source also does not install persistence; the verified vconf
 persistence path and its rollback are documented in the research note.
 
+## Cold-boot wrapper source
+
+The sanitized app wrapper source for the verified cold-boot build
+(`ProbeApp-072-signed.tpk`, manifest 0.2.70) is in
+[`wrapper/`](wrapper/README.md). It starts the bootstrap after UI setup,
+waits for `/proc/uptime >= 25 s`, retries up to three in-boot attempts,
+enforces the Linux 5.4.77 and boot-loop guard, and runs the token-gated root
+service with `sync` and restricted `delpath`. It links the `RootExploitRop`
+chain above; the scratch controller address and unpublished diagnostic
+commands were removed.
+
 ## Persistence summary and rollback
 
 The working persistence path is separate from the exploit source. A

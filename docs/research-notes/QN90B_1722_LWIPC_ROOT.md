@@ -34,6 +34,9 @@ repository under [`payloads/qn90b/qn90b-1722/`](../../payloads/qn90b/qn90b-1722/
   the standalone C# extraction of the verified `RootExploitRopCmd` chain
 - [`Qn90b1722Rop.csproj`](../../payloads/qn90b/qn90b-1722/Qn90b1722Rop.csproj)
 - [`payload README`](../../payloads/qn90b/qn90b-1722/README.md)
+- [`wrapper/`](../../payloads/qn90b/qn90b-1722/wrapper/README.md) - sanitized
+  cold-boot wrapper source for ProbeApp-072 (manifest 0.2.70), linking the
+  standalone chain
 
 Build from the repository root:
 
@@ -51,6 +54,14 @@ QN90B_DATA_DIR=/tmp/qn90b-1722 QN90B_TELEMETRY_HOST=<controller-address> QN90B_T
 
 `dry` runs calibration and grooming without the trigger ioctl. This is a
 source-only research artifact, not an installer or public CLI route.
+
+The sanitized app wrapper source for the verified cold-boot build
+(`ProbeApp-072-signed.tpk`, manifest 0.2.70) is in
+[`payloads/qn90b/qn90b-1722/wrapper/`](../../payloads/qn90b/qn90b-1722/wrapper/README.md).
+It links the standalone chain and contains the cold-boot sequencing, boot
+guard, root service and vconf commands. The scratch controller address and
+unpublished diagnostic commands were removed; its project file takes the
+Tizen TV framework directory from `TvFrameworkDir` or `TIZEN_FRAMEWORK_DIR`.
 
 ## Root chain
 
