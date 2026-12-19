@@ -133,10 +133,11 @@ about 29-30 s after the reboot command.
 **Tradeoff:** this replaces the TV home/root app with the probe app. Rollback
 is the root service's `vconfrestore` from the saved baseline, or restoring
 the original vconf keys and uninstalling the app. No rootfs, systemd or
-bootloader edits were made. Eight clean software reboots are verified, but
-hardware power cycles, standby/wake, TV UI/remote/HDMI behavior with the home
-app replaced, and unattended recovery from a halted guard remain unverified;
-the halted guard is deliberately recovered through port 45734.
+bootloader edits were made. Eight clean software reboots are verified. The
+owner reported on 2026-12-19 that standby/wake, repeated reboots, remote/HDMI
+switching and daily TV UI with ProbeApp as home all work. Hardware power
+cycles (full unplug) and unattended recovery from a halted guard remain
+unverified; the halted guard is deliberately recovered through port 45734.
 
 ## Safety boundary
 
