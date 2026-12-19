@@ -5,6 +5,10 @@
 > source-checkout-specific procedures. Start with the
 > [quick start](../../QUICKSTART.md) for normal use.
 
+For the newer `T-PTMAKUC-REL-202611061542` (1722) QN90B build and its separate
+`/dev/lwipc` kernel root, see
+[QN90B 1722 build — `/dev/lwipc` kernel root](QN90B_1722_LWIPC_ROOT.md).
+
 ## Target
 
 - Samsung `QN55QN90BAFXZA`

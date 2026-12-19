@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netcoreapp3.1</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>ProbeApp</AssemblyName>
+    <StartupObject>ProbeApp</StartupObject>
+    <UseAppHost>false</UseAppHost>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Deterministic>true</Deterministic>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <LangVersion>8.0</LangVersion>
+    <TvFrameworkDir Condition="'$(TvFrameworkDir)' == ''">$(TIZEN_FRAMEWORK_DIR)</TvFrameworkDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="ProbeApp.cs" />
+    <Compile Include="../RootExploitRop.cs" />
+    <Compile Include="../../FdetProbe.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="Tizen.NUI">
+      <HintPath>$(TvFrameworkDir)/Tizen.NUI.dll</HintPath>
+    </Reference>
+    <Reference Include="Tizen.Applications.Common">
+      <HintPath>$(TvFrameworkDir)/Tizen.Applications.Common.dll</HintPath>
+    </Reference>
+    <Reference Include="Tizen.System">
+      <HintPath>$(TvFrameworkDir)/Tizen.System.dll</HintPath>
+    </Reference>
+    <Reference Include="Tizen">
+      <HintPath>$(TvFrameworkDir)/Tizen.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>
