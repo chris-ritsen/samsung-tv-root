@@ -26,4 +26,5 @@ firmware.
 - [Exploit chain](research-notes/EXPLOIT_CHAIN.md)
 - [QN90B reproduction](research-notes/QN90B_REPRODUCTION.md)
 - [QN90F reproduction](research-notes/QN90F_REPRODUCTION.md)
+- [CU7199 archive-root report](research-notes/GU65CU7199_REPORT.md)
 - [SWU AES extraction](research-notes/AES_EXTRACTION.md)

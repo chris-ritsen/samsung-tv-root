@@ -1,0 +1,24 @@
+{
+  "authenticated": true,
+  "cap_eff": "0000003fffffffff",
+  "commands": [
+    {
+      "command": "id; uname -a; cat /etc/os-release; cat /proc/cmdline; ls -la /usr/bin/dotnet /usr/sbin/sdbd-tarlauncher /usr/share/dotnet/shared/Microsoft.NETCore.App 2>&1; ls /dev/ntk* /dev/sdp* /dev/video* 2>&1 | head -30",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "uid=0(owner) gid=0(root) groups=0(root),29(audio),44(video),201(display),1901(log),6509(app_logging),6525(usb_device),10001(priv_externalstorage),10002(priv_externalstorage_appdata),10013(priv_tee_client),10014(priv_peripheralio),10212(priv_platform),10501(priv_camera),10502(priv_mediastorage),10503(priv_recorder),10704(priv_internet),10705(priv_network_get),10711(priv_tethering_admin),10901(priv_email),10903(priv_message_read),11103(priv_mapservice),11201(priv_appdebugging) context=\"User\"\nLinux Samsung 5.4.77 #1 SMP PREEMPT Wed Feb 14 11:24:26 UTC 2024 armv7l GNU/Linux\nNAME=Tizen\nVERSION=\"7.0.0 (Tizen7/TV)\"\nID=tizen\nVERSION_ID=7.0.0\nPRETTY_NAME=\"Tizen 7.0.0 (Tizen7/TV)\"\nANSI_COLOR=\"0;36\"\nCPE_NAME=\"cpe:/o:tizen:tizen:7.0.0\"\nBUILD_ID=T-KSU2ECDEUC-REL-202408210103\ndtsversion=0000000_3_kantsu2e-2G-1.35GHz-Builtin console=ttyS1 115200 rs232=1 earlyprintk maxcpus=4 no_console_suspend only_entry_model root=/dev/mmcblk0p19 KDUMP=16 SELP_ENABLE=20208724 _nvtca9-16m rootfstype=vdfs ro init=/sbin/init mem=696M@64M mem=394M@2048M mem=512M@2560M vmalloc=300M rootwait quiet trace_event=early_event,user bdinfo=00040111 model=4k3in1   pba_none \n-rwxr-xr-x 1 owner root 13928 2024-08-20 18:53 /usr/bin/dotnet\n-rwxr-xr-x 1 owner root 30234 2024-04-28 06:17 /usr/sbin/sdbd-tarlauncher\n\n/usr/share/dotnet/shared/Microsoft.NETCore.App:\ntotal 0\ndrwxr-xr-x 1 owner root   7 2024-08-20 18:07 .\ndrwxr-xr-x 1 owner root   1 2024-08-20 18:07 ..\nlrwxrwxrwx 1 owner root   5 2024-08-20 18:07 2.0.0 -> 6.0.9\nlrwxrwxrwx 1 owner root   5 2024-08-20 18:07 2.1.0 -> 6.0.9\nlrwxrwxrwx 1 owner root   5 2024-08-20 18:07 2.1.1 -> 6.0.9\nlrwxrwxrwx 1 owner root   5 2024-08-20 18:07 2.1.4 -> 6.0.9\nlrwxrwxrwx 1 owner root   5 2024-08-20 18:07 3.0.0 -> 6.0.9\nlrwxrwxrwx 1 owner root   5 2024-08-20 18:07 3.1.3 -> 6.0.9\ndrwxr-xr-x 1 owner root 349 2024-08-20 18:45 6.0.9\n/dev/ntkaud0\n/dev/ntkaud1\n/dev/ntkaud2\n/dev/ntkaxis\n/dev/ntkci\n/dev/ntkconverter\n/dev/ntkcpe\n/dev/ntkdispage\n/dev/ntkgpu\n/dev/ntkhdma\n/dev/ntkhdmi\n/dev/ntkled\n/dev/ntkmem\n/dev/ntkstbc\n/dev/ntksys\n/dev/ntkvd\n/dev/ntkvplt\n/dev/ntkxdma\n/dev/sdp_mem\n/dev/video10\n/dev/video11\n/dev/video12\n/dev/video13\n/dev/video14\n/dev/video20\n/dev/video21\n/dev/video24\n/dev/video28\n/dev/video30\n/dev/video31\n",
+      "timed_out": false
+    }
+  ],
+  "egid": 0,
+  "euid": 0,
+  "gid": 0,
+  "model": null,
+  "preflight_capabilities": "/usr/bin/dotnet = cap_setgid,cap_sys_admin+ei\n/usr/sbin/sdbd-tarlauncher = cap_setgid,cap_setuid+eip",
+  "runtime": "6.0",
+  "runtime_source": "detected",
+  "smack": "User",
+  "staging_cleaned": true,
+  "system_files_unchanged": true,
+  "uid": 0
+}
